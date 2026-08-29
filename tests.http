@@ -1,0 +1,166 @@
+### ============================================================
+### Auth API - tests.http
+### Base URL: http://localhost:8080
+### ============================================================
+
+@baseUrl = http://localhost:8080
+@accessToken = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIwYjliYWFjMi03OTViLTRhNmEtODZiOS05NDQzYWMxNWYwNTUiLCJqdGkiOiJjYjZiYjEyMy0zYzAwLTQ5OTEtOTVjNi05ODBkNzBlMWIwZmIiLCJlbWFpbCI6ImFudHJvbnF1aUBnbWFpbC5jb20iLCJyb2xlIjoiVVNFUiIsImlhdCI6MTc4Nzk5MjcyMSwiZXhwIjoxNzg3OTkzNjIxfQ.jwnCdqEzUAoRzM2BM8LT-A7WAW2OYBmJA1bQxJ24v3o
+@refreshToken = s_p3vu7qEAQlq0ic6Fxq1MamDBMXP2xtbFNsbWa8ohPtrrPmria_Moe-SG-QoHZH
+@userId = 0b9baac2-795b-4a6a-86b9-9443ac15f055
+
+### ============================================================
+### 1. REGISTRO
+### POST /auth/register
+### ============================================================
+
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "antronqui@gmail.com",
+  "password": "SecurePass123!"
+}
+
+### ============================================================
+### 2. REENVIAR EMAIL DE VERIFICACIÓN
+### POST /auth/resend-verification
+### ============================================================
+
+POST {{baseUrl}}/auth/resend-verification
+Content-Type: application/json
+
+{
+  "email": "antronqui@gmail.com"
+}
+
+### ============================================================
+### 3. VERIFICAR EMAIL
+### GET /auth/verify-email?token=<verification_token>
+### ============================================================
+
+GET {{baseUrl}}/auth/verify-email?token=REEMPLAZAR_CON_TOKEN_DEL_EMAIL
+
+### ============================================================
+### 4. LOGIN
+### Respuesta: { accessToken, refreshToken, expiresIn, userId, email }
+### Copia accessToken → @accessToken
+### Copia refreshToken → @refreshToken
+### Copia userId → @userId
+### ============================================================
+
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "antronqui@gmail.com",
+  "password": "SecurePass123!"
+}
+
+### ============================================================
+### 5. VERIFICAR TOKEN (ruta protegida)
+### GET /auth/me — debe devolver 200 con el userId
+### ============================================================
+
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{accessToken}}
+
+### ============================================================
+### 6. REFRESH TOKEN
+### POST /auth/refresh — rota el refresh token
+### Respuesta: nuevo accessToken + refreshToken
+### Actualiza @accessToken y @refreshToken con los nuevos valores
+### ============================================================
+
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### ============================================================
+### 7. PERFIL PROPIO
+### GET /users/me
+### ============================================================
+
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{accessToken}}
+
+### ============================================================
+### 8. VER PERFIL POR ID
+### GET /users/{id} — ADMIN o el propio usuario
+### ============================================================
+
+GET {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{accessToken}}
+
+### ============================================================
+### 9. ACTUALIZAR PERFIL
+### PUT /users/{id} — actualiza displayName y/o email
+### ============================================================
+
+PUT {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "displayName": "Antronqui",
+  "email": "antronqui@gmail.com"
+}
+
+### ============================================================
+### 10. LISTAR TODOS LOS USUARIOS (solo ADMIN)
+### GET /users — requiere rol ADMIN
+### ============================================================
+
+GET {{baseUrl}}/users
+Authorization: Bearer {{accessToken}}
+
+### ============================================================
+### 11. LOGOUT
+### POST /auth/logout — invalida el access token y todos los refresh tokens
+### ============================================================
+
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{accessToken}}
+
+### ============================================================
+### 12. VERIFICAR QUE EL TOKEN FUE BLOQUEADO (debe devolver 401)
+### GET /auth/me — después del logout debe dar Unauthorized
+### ============================================================
+
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{accessToken}}
+
+### ============================================================
+### 13. SOLICITAR RESET DE CONTRASEÑA
+### POST /auth/password-reset/request
+### ============================================================
+
+POST {{baseUrl}}/auth/password-reset/request
+Content-Type: application/json
+
+{
+  "email": "antronqui@gmail.com"
+}
+
+### ============================================================
+### 14. CONFIRMAR RESET DE CONTRASEÑA
+### POST /auth/password-reset/confirm
+### ============================================================
+
+POST {{baseUrl}}/auth/password-reset/confirm
+Content-Type: application/json
+
+{
+  "token": "REEMPLAZAR_CON_TOKEN_DEL_EMAIL",
+  "newPassword": "NewSecurePass456!"
+}
+
+### ============================================================
+### 15. ELIMINAR CUENTA (el propio usuario o ADMIN)
+### DELETE /users/{id}
+### ============================================================
+
+DELETE {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{accessToken}}
